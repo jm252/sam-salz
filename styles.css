@@ -1044,6 +1044,12 @@ h6 {
   }
 }
 
+/* Clips page — featured reel above the grid */
+.clips-featured {
+  max-width: 880px;
+  margin: 0 auto 3rem;
+}
+
 /* Compact video grid (podcasts & interviews) — smaller thumbnail frames */
 .video-grid--compact {
   grid-template-columns: repeat(auto-fit, minmax(200px, 260px));
