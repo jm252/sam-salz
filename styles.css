@@ -1050,6 +1050,39 @@ h6 {
   margin: 0 auto 3rem;
 }
 
+/* Clips page — vertical Shorts grid (9:16) */
+.shorts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .shorts-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 240px));
+    justify-content: center;
+    gap: 1.5rem;
+  }
+}
+
+.short-embed {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+  background: #000;
+}
+
+.short-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* Compact video grid (podcasts & interviews) — smaller thumbnail frames */
 .video-grid--compact {
   grid-template-columns: repeat(auto-fit, minmax(200px, 260px));
