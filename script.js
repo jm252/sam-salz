@@ -445,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
 //   Shows at most once; if dismissed it stays away for 30 days (per browser).
 // ===========================================================================
 (function () {
-  const LEAD_ENDPOINT = ''; // <-- paste your Apps Script /exec URL here
+  const LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwRCNZIMia09Qmdc8z0y84G4zNXRmY3aCObCtYDwVAzxTZBMTbiIMNEUGek502AGw49/exec';
   const FALLBACK_EMAIL = 'bookings@samsalz.org';
   const SNOOZE_DAYS = 30;
   const STORAGE_KEY = 'samSalzLeadModal';
