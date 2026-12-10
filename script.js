@@ -426,3 +426,275 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 })();
+
+// ===========================================================================
+// Lead-capture modal.
+//
+// WHERE LEADS GO
+//   Set LEAD_ENDPOINT below to a Google Apps Script web-app URL and every
+//   submission appends a row to your Google Sheet — free, private, no third
+//   party. Setup steps are in SETUP-lead-form.md next to this file.
+//   Until you paste a URL in, the form still works: it falls back to opening
+//   a pre-filled email to bookings@samsalz.org, so you never miss a lead.
+//
+// WHEN IT OPENS (deliberately NOT the instant someone arrives)
+//   - ~25 seconds on the page, OR
+//   - scrolled past ~50% of the page, OR
+//   - exit-intent (mouse leaves toward the top of the window), whichever first.
+//   - instantly when any "Book to Speak" button (data-open-booking) is clicked.
+//   Shows at most once; if dismissed it stays away for 30 days (per browser).
+// ===========================================================================
+(function () {
+  const LEAD_ENDPOINT = ''; // <-- paste your Apps Script /exec URL here
+  const FALLBACK_EMAIL = 'bookings@samsalz.org';
+  const SNOOZE_DAYS = 30;
+  const STORAGE_KEY = 'samSalzLeadModal';
+
+  const modal = document.getElementById('lead-modal');
+  const form = document.getElementById('lead-form');
+  if (!modal || !form) return;
+
+  const card = modal.querySelector('.lead-modal-card');
+  const roleSelect = document.getElementById('lead-role');
+  const bookingFields = document.getElementById('lead-booking-fields');
+  const viewForm = document.getElementById('lead-view-form');
+  const viewSuccess = document.getElementById('lead-view-success');
+  const viewFan = document.getElementById('lead-view-fan');
+  const submitBtn = form.querySelector('.btn-lead-submit');
+
+  let lastFocused = null;
+  let autoTriggersArmed = true;
+
+  // --- suppression (don't nag) ------------------------------------------
+  function snoozed() {
+    try {
+      const until = Number(localStorage.getItem(STORAGE_KEY));
+      return until && Date.now() < until;
+    } catch (e) {
+      return false;
+    }
+  }
+  function snooze() {
+    try {
+      localStorage.setItem(STORAGE_KEY, String(Date.now() + SNOOZE_DAYS * 864e5));
+    } catch (e) {}
+  }
+
+  // --- open / close ------------------------------------------------------
+  function openModal() {
+    if (!modal.hidden) return;
+    autoTriggersArmed = false; // stop any pending auto-triggers once shown
+    lastFocused = document.activeElement;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const first = roleSelect || form.querySelector('input, select, textarea');
+    if (first) setTimeout(() => first.focus(), 60);
+  }
+  function closeModal() {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    snooze();
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+  }
+
+  modal.querySelectorAll('[data-lead-close]').forEach(el =>
+    el.addEventListener('click', closeModal)
+  );
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+  // Simple focus trap inside the card
+  modal.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || modal.hidden) return;
+    const f = card.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+    );
+    const visible = Array.prototype.filter.call(f, el => el.offsetParent !== null);
+    if (!visible.length) return;
+    const first = visible[0];
+    const last = visible[visible.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  // Any "Book to Speak" button opens the modal immediately (keeps its href as
+  // a no-JS fallback).
+  document.querySelectorAll('[data-open-booking]').forEach(el =>
+    el.addEventListener('click', e => {
+      e.preventDefault();
+      openModal();
+    })
+  );
+
+  // --- role branching ----------------------------------------------------
+  function syncRole() {
+    const isFan = roleSelect.value === 'Fan';
+    const isBooking =
+      roleSelect.value === 'Booking a speaker' ||
+      roleSelect.value === 'Partnership / brand' ||
+      roleSelect.value === 'Press / media';
+    bookingFields.hidden = !isBooking;
+    // A fan gets the friendly social CTA the moment they pick "I'm a fan".
+    if (isFan) {
+      viewForm.hidden = true;
+      viewFan.hidden = false;
+    }
+  }
+  roleSelect.addEventListener('change', syncRole);
+
+  // --- validation --------------------------------------------------------
+  function validEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  }
+  function showError(msg) {
+    let box = form.querySelector('.lead-error');
+    if (!box) {
+      box = document.createElement('p');
+      box.className = 'lead-error';
+      box.setAttribute('role', 'alert');
+      form.insertBefore(box, form.firstChild);
+    }
+    box.textContent = msg;
+  }
+  function clearError() {
+    const box = form.querySelector('.lead-error');
+    if (box) box.remove();
+  }
+
+  // --- submit ------------------------------------------------------------
+  function buildMailto(data) {
+    const lines = [
+      'Role: ' + (data.role || ''),
+      'Name: ' + (data.name || ''),
+      'Email: ' + (data.email || ''),
+      'Organization: ' + (data.organization || ''),
+      'Timeframe: ' + (data.timeframe || ''),
+      'Audience size: ' + (data.audience_size || ''),
+      'Budget: ' + (data.budget || ''),
+      '',
+      data.message || ''
+    ];
+    return (
+      'mailto:' +
+      FALLBACK_EMAIL +
+      '?subject=' +
+      encodeURIComponent('Speaking inquiry — ' + (data.name || 'website')) +
+      '&body=' +
+      encodeURIComponent(lines.join('\r\n'))
+    );
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    clearError();
+
+    // Honeypot: a real person never fills this.
+    if (form.company_website && form.company_website.value) {
+      return;
+    }
+
+    const data = {};
+    new FormData(form).forEach((v, k) => (data[k] = String(v).trim()));
+
+    // Required: role, name, valid email, consent.
+    const missing = [];
+    [['role', roleSelect], ['name', form.name], ['email', form.email]].forEach(([key, el]) => {
+      const bad = !data[key] || (key === 'email' && !validEmail(data.email));
+      el.classList.toggle('lead-invalid', bad);
+      if (bad) missing.push(key);
+    });
+    if (missing.length) {
+      showError(
+        missing.indexOf('email') > -1 && data.email
+          ? 'That email doesn’t look right — mind double-checking?'
+          : 'Please add your name and a valid email.'
+      );
+      return;
+    }
+    if (!form.consent.checked) {
+      showError('Please tick the box so Sam can reply to you.');
+      return;
+    }
+
+    data.page = location.href;
+    data.submitted_at = new Date().toISOString();
+
+    // No endpoint configured yet → open a pre-filled email instead.
+    if (!LEAD_ENDPOINT) {
+      window.location.href = buildMailto(data);
+      snooze();
+      showSuccess(data.role, true);
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending…';
+
+    const body = new FormData();
+    Object.keys(data).forEach(k => body.append(k, data[k]));
+
+    // Apps Script web apps don't send CORS headers; no-cors posts the row and
+    // returns an opaque response (which is fine — we just need it delivered).
+    fetch(LEAD_ENDPOINT, { method: 'POST', mode: 'no-cors', body: body })
+      .then(() => {
+        snooze();
+        showSuccess(data.role, false);
+      })
+      .catch(() => {
+        // Network failed — fall back to email so the lead is never lost.
+        window.location.href = buildMailto(data);
+        snooze();
+        showSuccess(data.role, true);
+      });
+  });
+
+  function showSuccess(role, viaEmail) {
+    viewForm.hidden = true;
+    viewFan.hidden = true;
+    viewSuccess.hidden = false;
+    const msg = document.getElementById('lead-success-msg');
+    if (msg) {
+      msg.textContent = viaEmail
+        ? 'Your email app should have opened with the details filled in — just hit send and Sam will take it from there.'
+        : 'Sam will be in touch personally. Keep an eye on your inbox.';
+    }
+  }
+
+  // --- auto-triggers (dwell / scroll / exit-intent) ----------------------
+  function maybeAutoOpen() {
+    if (!autoTriggersArmed || snoozed() || !modal.hidden) return;
+    openModal();
+  }
+
+  if (!snoozed()) {
+    // Dwell
+    setTimeout(maybeAutoOpen, 25000);
+
+    // Scroll depth (>50%)
+    let scrollArmed = true;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!scrollArmed) return;
+        const scrolled = window.scrollY + window.innerHeight;
+        const half = document.documentElement.scrollHeight * 0.5;
+        if (scrolled >= half) {
+          scrollArmed = false;
+          maybeAutoOpen();
+        }
+      },
+      { passive: true }
+    );
+
+    // Exit-intent (desktop): cursor leaves toward the top of the window.
+    document.addEventListener('mouseout', e => {
+      if (!e.relatedTarget && e.clientY <= 0) maybeAutoOpen();
+    });
+  }
+})();

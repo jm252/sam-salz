@@ -35,7 +35,7 @@
           <a href="clips.html">Clips</a>
           <a href="partnerships.html">Partnerships</a>
           <a href="https://samsalz39.com/" target="_blank" rel="noopener noreferrer">Merch</a>
-          <a href="mailto:bookings@samsalz.org?subject=Speaking%20Inquiry&body=Organization%3A%0D%0AEvent%20date%3A%0D%0ALocation%3A%0D%0AAudience%20%2F%20group%20size%3A%0D%0ADetails%3A%0D%0A" class="nav-cta">Book to Speak</a>
+          <a href="mailto:bookings@samsalz.org?subject=Speaking%20Inquiry&body=Organization%3A%0D%0AEvent%20date%3A%0D%0ALocation%3A%0D%0AAudience%20%2F%20group%20size%3A%0D%0ADetails%3A%0D%0A" class="nav-cta" data-open-booking>Book to Speak</a>
         </nav>
       </div>
     </header>
@@ -55,7 +55,7 @@
               showing up fully, wherever the stakes are highest.
             </p>
             <div class="hero-actions">
-              <a href="#booking" class="btn btn-primary">Book to Speak</a>
+              <a href="#booking" class="btn btn-primary" data-open-booking>Book to Speak</a>
             </div>
           </div>
           <div class="hero-card">
@@ -511,7 +511,7 @@
           <div class="booking-cta-card">
             <h3>Request Sam for your event</h3>
             <p>Send your organization, event date, location, and audience size, and Sam will reply to set it up.</p>
-            <a class="btn btn-primary" href="mailto:bookings@samsalz.org?subject=Speaking%20Inquiry&body=Organization%3A%0D%0AEvent%20date%3A%0D%0ALocation%3A%0D%0AAudience%20%2F%20group%20size%3A%0D%0ADetails%3A%0D%0A">Email to Book Sam</a>
+            <a class="btn btn-primary" href="mailto:bookings@samsalz.org?subject=Speaking%20Inquiry&body=Organization%3A%0D%0AEvent%20date%3A%0D%0ALocation%3A%0D%0AAudience%20%2F%20group%20size%3A%0D%0ADetails%3A%0D%0A" data-open-booking>Email to Book Sam</a>
             <p class="booking-cta-alt">or email <a href="mailto:bookings@samsalz.org">bookings@samsalz.org</a> directly</p>
           </div>
         </div>
@@ -530,6 +530,128 @@
         </div>
       </section>
     </main>
+
+    <!-- Lead-capture modal. Does NOT fire on arrival: opens on dwell/scroll/exit-intent
+         (see script.js), or instantly when a "Book to Speak" button is clicked. -->
+    <div class="lead-modal" id="lead-modal" hidden>
+      <div class="lead-modal-backdrop" data-lead-close></div>
+      <div class="lead-modal-card" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title" aria-describedby="lead-modal-sub">
+        <button type="button" class="lead-modal-close" aria-label="Close" data-lead-close>&times;</button>
+
+        <!-- Default: the inquiry form -->
+        <div class="lead-view" id="lead-view-form">
+          <p class="lead-kicker">Bring Sam to your event</p>
+          <h2 id="lead-modal-title">Let's talk.</h2>
+          <p class="lead-sub" id="lead-modal-sub">A few quick details and Sam will personally get back to you. Takes under a minute.</p>
+
+          <form id="lead-form" novalidate>
+            <!-- Honeypot: hidden from people, catches bots. Leave empty. -->
+            <div class="lead-hp" aria-hidden="true">
+              <label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off" /></label>
+            </div>
+
+            <div class="lead-field">
+              <label for="lead-role">What brings you here?</label>
+              <select id="lead-role" name="role" required>
+                <option value="" disabled selected>Choose one…</option>
+                <option value="Booking a speaker">I want to book Sam to speak</option>
+                <option value="Press / media">Press or media request</option>
+                <option value="Partnership / brand">Partnership or brand</option>
+                <option value="Fan">I'm a fan</option>
+              </select>
+            </div>
+
+            <div class="lead-row">
+              <div class="lead-field">
+                <label for="lead-name">Name</label>
+                <input type="text" id="lead-name" name="name" autocomplete="name" required />
+              </div>
+              <div class="lead-field">
+                <label for="lead-email">Email</label>
+                <input type="email" id="lead-email" name="email" autocomplete="email" required />
+              </div>
+            </div>
+
+            <!-- Fields that only matter for a real booking inquiry. Hidden until
+                 the visitor picks a booking/partnership/press role. -->
+            <div class="lead-booking-fields" id="lead-booking-fields" hidden>
+              <div class="lead-field">
+                <label for="lead-org">Organization</label>
+                <input type="text" id="lead-org" name="organization" autocomplete="organization" />
+              </div>
+
+              <div class="lead-row">
+                <div class="lead-field">
+                  <label for="lead-when">How soon is the event?</label>
+                  <select id="lead-when" name="timeframe">
+                    <option value="" disabled selected>Select…</option>
+                    <option>Within 1 month</option>
+                    <option>1–3 months</option>
+                    <option>3–6 months</option>
+                    <option>6+ months out</option>
+                    <option>Just exploring / flexible</option>
+                  </select>
+                </div>
+                <div class="lead-field">
+                  <label for="lead-size">Audience size</label>
+                  <select id="lead-size" name="audience_size">
+                    <option value="" disabled selected>Select…</option>
+                    <option>Under 50</option>
+                    <option>50–150</option>
+                    <option>150–500</option>
+                    <option>500–1,000</option>
+                    <option>1,000+</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="lead-field">
+                <label for="lead-budget">Budget range <span class="lead-opt">(optional)</span></label>
+                <select id="lead-budget" name="budget">
+                  <option value="" disabled selected>Select…</option>
+                  <option>Under $1,500</option>
+                  <option>$1,500 – $3,500</option>
+                  <option>$3,500 – $7,500</option>
+                  <option>$7,500+</option>
+                  <option>Not sure yet</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lead-field">
+              <label for="lead-message">Anything else? <span class="lead-opt">(optional)</span></label>
+              <textarea id="lead-message" name="message" rows="2" placeholder="Event, theme, location, or a question…"></textarea>
+            </div>
+
+            <label class="lead-consent">
+              <input type="checkbox" id="lead-consent" name="consent" value="yes" />
+              <span>Yes, Sam can email me about my inquiry and occasional updates. I can unsubscribe anytime.</span>
+            </label>
+
+            <button type="submit" class="btn btn-lead-submit">Send to Sam</button>
+            <p class="lead-privacy">We never share your info. See how we handle it in our <a href="privacy.html">Privacy &amp; Email policy</a>.</p>
+          </form>
+        </div>
+
+        <!-- Shown after a successful send -->
+        <div class="lead-view lead-success" id="lead-view-success" hidden>
+          <div class="lead-check" aria-hidden="true">✓</div>
+          <h2>Got it — thank you!</h2>
+          <p id="lead-success-msg">Sam will be in touch personally. Keep an eye on your inbox.</p>
+          <button type="button" class="btn btn-lead-submit" data-lead-close>Close</button>
+        </div>
+
+        <!-- Shown when a visitor says they're a fan -->
+        <div class="lead-view lead-fan" id="lead-view-fan" hidden>
+          <h2>Love that. 🙌</h2>
+          <p>The best place to keep up with Sam is Instagram — new clips most days.</p>
+          <p class="lead-fan-actions">
+            <a class="btn btn-lead-submit" href="https://www.instagram.com/sam__salz/" target="_blank" rel="noopener noreferrer">Follow on Instagram</a>
+          </p>
+          <button type="button" class="lead-text-close" data-lead-close>No thanks, just looking</button>
+        </div>
+      </div>
+    </div>
 
     <footer class="site-footer">
       <div class="container footer-inner">
