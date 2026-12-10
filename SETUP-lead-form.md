@@ -16,12 +16,16 @@ means leads land automatically, with no email step. Here's how.
 2. Delete whatever code is in the editor and paste in **all** of this:
 
 ```javascript
-// Appends each website lead as a new row. Deploy as a Web App (see steps).
+// Appends each website lead as a new row in the "Website Leads" tab, and
+// emails you a copy. Deploy as a Web App (see steps).
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.tryLock(30000);
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    // Writes ONLY to the "Website Leads" tab (creates it if missing), so leads
+    // never land in whatever tab happens to be first.
+    var sheet = ss.getSheetByName('Website Leads') || ss.insertSheet('Website Leads');
     var fields = [
       'submitted_at', 'role', 'name', 'email', 'organization',
       'timeframe', 'audience_size', 'budget', 'message', 'page'
@@ -38,6 +42,10 @@ function doPost(e) {
       row.push(p[fields[i]] || '');
     }
     sheet.appendRow(row);
+
+    // Email alert on each new lead.
+    MailApp.sendEmail('bookings@samsalz.org', 'New website lead: ' + (p.name || ''),
+      fields.map(function (f) { return f + ': ' + (p[f] || ''); }).join('\n'));
 
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true }))
@@ -70,19 +78,16 @@ function doPost(e) {
    ```javascript
    const LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfyc.../exec';
    ```
-4. Save, commit, and push. Done — leads now flow into the sheet.
+4. Save, commit, and push. Done — leads now flow into the **Website Leads** tab,
+   and the script also emails bookings@samsalz.org on each new lead.
 
-## Optional: get an email the moment a lead comes in
-Add this inside `doPost`, right after `sheet.appendRow(row);`:
+## Already set up? Redeploy after any script change
+If you edit the script, the old version keeps running until you redeploy:
+**Deploy → Manage deployments → pencil (Edit) → Version: New version → Deploy.**
+The `/exec` URL stays the same.
 
-```javascript
-MailApp.sendEmail('bookings@samsalz.org',
-  'New website lead: ' + (p.name || ''),
-  fields.map(function (f) { return f + ': ' + (p[f] || ''); }).join('\n'));
-```
-
-Re-deploy (**Deploy → Manage deployments → edit → New version**) after any
-script change, or the old version keeps running.
+Deploy settings that work: **Execute as: Me** + **Who has access: Anyone**
+(not "Anyone with Google account" — that forces a login and returns 403).
 
 ## Note on the budget ranges
 The budget tiers in the form (Under $1,500 / $1,500–$3,500 / $3,500–$7,500 /
