@@ -15,17 +15,19 @@ means leads land automatically, with no email step. Here's how.
 1. In that sheet, click **Extensions → Apps Script**.
 2. Delete whatever code is in the editor and paste in **all** of this:
 
+This is the script currently deployed (writes to the **"Website leads"** tab —
+note the exact lowercase "leads"; the name must match the tab exactly):
+
 ```javascript
-// Appends each website lead as a new row in the "Website Leads" tab, and
-// emails you a copy. Deploy as a Web App (see steps).
+// Appends each website lead as a new row in the "Website leads" tab.
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.tryLock(30000);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    // Writes ONLY to the "Website Leads" tab (creates it if missing), so leads
+    // Writes ONLY to the "Website leads" tab (creates it if missing), so leads
     // never land in whatever tab happens to be first.
-    var sheet = ss.getSheetByName('Website Leads') || ss.insertSheet('Website Leads');
+    var sheet = ss.getSheetByName('Website leads') || ss.insertSheet('Website leads');
     var fields = [
       'submitted_at', 'role', 'name', 'email', 'organization',
       'timeframe', 'audience_size', 'budget', 'message', 'page'
@@ -43,10 +45,6 @@ function doPost(e) {
     }
     sheet.appendRow(row);
 
-    // Email alert on each new lead.
-    MailApp.sendEmail('bookings@samsalz.org', 'New website lead: ' + (p.name || ''),
-      fields.map(function (f) { return f + ': ' + (p[f] || ''); }).join('\n'));
-
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -55,6 +53,22 @@ function doPost(e) {
   }
 }
 ```
+
+### Optional: email alert on each new lead
+To also get emailed when a lead comes in, add this line right after
+`sheet.appendRow(row);` above:
+
+```javascript
+    MailApp.sendEmail('bookings@samsalz.org', 'New website lead: ' + (p.name || ''),
+      fields.map(function (f) { return f + ': ' + (p[f] || ''); }).join('\n'));
+```
+
+Heads-up: `MailApp` needs an **extra one-time authorization** (a "send email
+as you" permission). After pasting it, click **Run** once in the editor and
+approve the Google permission prompt (Review permissions → your account →
+Advanced → "Go to … (unsafe)" → Allow), then redeploy a new version. If that
+prompt won't complete, the simplest alternative is a Gmail filter on the
+"New website lead" subject, or just checking the Website leads tab.
 
 3. Click the **Save** icon.
 
